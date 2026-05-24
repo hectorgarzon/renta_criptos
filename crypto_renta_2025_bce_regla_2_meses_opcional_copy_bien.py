@@ -783,9 +783,11 @@ def generar_csv_staking(staking: list):
     pd.DataFrame(rows).to_csv("informe_staking_2025.csv", index=False, sep=";")
     print("  ✅ informe_staking_2025.csv")
 
-def generar_resumen(c: dict, ops: List[Operacion] = None):
+def generar_resumen(c: dict, ops: List[Operacion] = None, compras_raw: list = None):
     SEP = "═" * 62
     sep = "─" * 62
+    if compras_raw is None:
+        compras_raw = []
 
     def f(label, valor):
         signo = "+" if valor >= 0 else ""
@@ -833,15 +835,20 @@ def generar_resumen(c: dict, ops: List[Operacion] = None):
             per_m        = sum(o.ganancia_eur for o in ops_vigentes if o.ganancia_eur < 0)
             ap_m         = sum(o.ganancia_eur for o in ops_ap)
             fee_m        = sum(o.fee_venta_eur for o in ops_vigentes)
-            coste_m      = sum(o.coste_fifo_total_eur for o in ops_vigentes)  # Coste bruto (incluye fees de compra)
+            # Coste bruto (incluye fees de compra) y fees de compra por separado
+            coste_m      = sum(o.coste_fifo_total_eur for o in ops_vigentes)
+            fee_compra_m = sum(o["fee_eur"] for o in compras_raw if o["moneda"] == moneda and o["fecha"].year == AÑO_FISCAL)
             venta_m      = sum(o.cantidad * o.precio_venta_eur for o in ops_vigentes)  # Ingreso bruto (sin fees de venta)
             saldo_m      = gan_m + per_m  # Ganancia neta (ya incluye fees de venta)
             pura_m       = saldo_m + ap_m  # Ganancia neta + pérdidas aplazadas
             emoji        = "+" if saldo_m >= 0 else ""
             pura_emoji   = "+" if pura_m >= 0 else ""
             ap_str       = f"  [aplazada: {ap_m:.2f}]" if ops_ap else ""
+            # Mostrar fees entre paréntesis
+            coste_str = f"{coste_m:>10.2f} (incl. fee: {fee_compra_m:>6.2f})" if fee_compra_m else f"{coste_m:>10.2f}"
+            venta_str = f"{venta_m:>10.2f} (NO incl. fee: {fee_m:>6.2f})" if fee_m else f"{venta_m:>10.2f}"
             lineas.append(
-                f"  {moneda:<8}  coste={coste_m:>10.2f}  venta={venta_m:>10.2f}  "
+                f"  {moneda:<8}  coste={coste_str}  venta={venta_str}  "
                 f"gan={gan_m:>10.2f}  per={per_m:>10.2f}  "
                 f"fee={fee_m:>8.2f}  "
                 f"saldo={emoji}{saldo_m:>10.2f}  "
@@ -928,7 +935,7 @@ def main():
     print("\n📄 Generando informes...")
     generar_csv_ganancias(operaciones)
     generar_csv_staking(k_staking)
-    generar_resumen(comp, operaciones)
+    generar_resumen(comp, operaciones, compras_all)
 
     print("\n✅ Hecho.")
     print("   informe_ganancias_2025.csv  → datos para casilla 1800")
