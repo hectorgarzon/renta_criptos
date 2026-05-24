@@ -827,17 +827,22 @@ def generar_resumen(c: dict, ops: List[Operacion] = None):
         for moneda in sorted(set(o.moneda for o in ops)):
             ops_m        = [o for o in ops if o.moneda == moneda and not o.aplazada]
             ops_ap       = [o for o in ops if o.moneda == moneda and o.aplazada]
-            gan_m        = sum(o.ganancia_eur for o in ops_m if o.ganancia_eur > 0)
-            per_m        = sum(o.ganancia_eur for o in ops_m if o.ganancia_eur < 0)
+            # Solo operaciones vigentes (no aplazadas)
+            ops_vigentes = [o for o in ops_m if not o.aplazada]
+            gan_m        = sum(o.ganancia_eur for o in ops_vigentes if o.ganancia_eur > 0)
+            per_m        = sum(o.ganancia_eur for o in ops_vigentes if o.ganancia_eur < 0)
             ap_m         = sum(o.ganancia_eur for o in ops_ap)
-            fee_m        = sum(o.fee_venta_eur for o in ops if o.moneda == moneda)
-            saldo_m      = gan_m + per_m
-            pura_m       = saldo_m + ap_m
+            fee_m        = sum(o.fee_venta_eur for o in ops_vigentes)
+            coste_m      = sum(o.coste_fifo_total_eur for o in ops_vigentes)  # Coste bruto (incluye fees de compra)
+            venta_m      = sum(o.cantidad * o.precio_venta_eur for o in ops_vigentes)  # Ingreso bruto (sin fees de venta)
+            saldo_m      = gan_m + per_m  # Ganancia neta (ya incluye fees de venta)
+            pura_m       = saldo_m + ap_m  # Ganancia neta + pérdidas aplazadas
             emoji        = "+" if saldo_m >= 0 else ""
             pura_emoji   = "+" if pura_m >= 0 else ""
             ap_str       = f"  [aplazada: {ap_m:.2f}]" if ops_ap else ""
             lineas.append(
-                f"  {moneda:<8}  gan={gan_m:>10.2f}  per={per_m:>10.2f}  "
+                f"  {moneda:<8}  coste={coste_m:>10.2f}  venta={venta_m:>10.2f}  "
+                f"gan={gan_m:>10.2f}  per={per_m:>10.2f}  "
                 f"fee={fee_m:>8.2f}  "
                 f"saldo={emoji}{saldo_m:>10.2f}  "
                 f"ganancia pura={pura_emoji}{pura_m:>10.2f}{ap_str}"
