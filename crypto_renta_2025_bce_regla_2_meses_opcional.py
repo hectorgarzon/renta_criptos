@@ -847,8 +847,10 @@ def generar_resumen(c: dict, ops: List[Operacion] = None, compras_raw: list = No
             # Mostrar fees entre paréntesis
             coste_str = f"{coste_m:>10.2f} (incl. fee: {fee_compra_m:>6.2f})" if fee_compra_m else f"{coste_m:>10.2f}"
             venta_str = f"{venta_m:>10.2f} (NO incl. fee: {fee_m:>6.2f})" if fee_m else f"{venta_m:>10.2f}"
+            venta_pura = coste_m + pura_m
+            venta_pura_str = f"{venta_pura:>10.2f} (NO incl. fee: {fee_m:>6.2f})" if fee_m else f"{venta_m:>10.2f}"
             lineas.append(
-                f"  {moneda:<8}  coste={coste_str}  venta={venta_str}  "
+                f"  {moneda:<8}  coste={coste_str} venta pura={venta_pura_str} venta={venta_str}  "
                 f"gan={gan_m:>10.2f}  per={per_m:>10.2f}  "
                 f"fee={fee_m:>8.2f}  "
                 f"saldo={emoji}{saldo_m:>10.2f}  "
